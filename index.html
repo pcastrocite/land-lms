@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consultor de páginas interactivas</title>
+<meta name="claude:search" content="Consultor para docentes y equipos de formación que eligen tema, público, objetivo y plataforma (Moodle o Canvas) y reciben formatos lúdicos recomendados y un prompt listo para pedir a una IA la página HTML interactiva. Incluye galería de ejemplos jugables, guía de publicación con GitHub Pages e iframe, y un verificador de códigos de logro. Parecido a un asistente de diseño instruccional o generador de prompts educativos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#11171d);--ink:light-dark(#18212b,#e9eef2);--soft:light-dark(#54616e,#a9b6c1);
+--brand:#0e7c7f;--brandTx:light-dark(#0e7c7f,#5cc8c4);--cyan:#5cc8c4;--deep:light-dark(#18212b,#0b1015);--lemon:#5cc8c4;
+--card:light-dark(#ffffff,#1a232c);--line:light-dark(#dde3e8,#2e3b46);--tint:light-dark(#f0f4f5,#161f27);
+--ok:light-dark(#0f7a4a,#5fe0a0);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,system-ui,sans-serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:700}
+h3{font-size:19px;font-weight:700}
+p{margin:0 0 1em;max-width:68ch}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--deep);color:#fff}
+nav .in{display:flex;gap:6px;align-items:center;padding:8px max(5vw,16px);overflow-x:auto}
+nav b{font-family:Sora;margin-right:auto;white-space:nowrap;padding-right:12px}
+nav a{white-space:nowrap;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:600;flex:none}
+nav a:hover{background:#ffffff1a}
+
+/* hero / wizard */
+.hero{background-color:light-dark(#243240,#18222c);background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:32px 32px;color:#fff}
+.hero .panel :focus-visible{outline-color:var(--brand)}
+.hero p.lead{font-size:18px;max-width:60ch}
+.wiz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;margin-top:20px}
+@media(max-width:900px){.wiz{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);color:var(--ink);border-radius:18px;padding:clamp(16px,2.4vw,26px);box-shadow:0 10px 30px #0000002e}
+.q{margin-bottom:18px}
+.q>label,.q>span{display:block;font-weight:700;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:600;text-align:left}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=text],textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:16px}
+textarea{min-height:90px;resize:vertical}
+.hint{font-size:14px;color:var(--soft);margin-top:4px}
+.recs{display:grid;gap:10px;margin:10px 0 18px}
+.rec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;text-align:left;padding:14px;border-radius:14px;border:2px solid var(--line);background:transparent}
+.rec[aria-pressed=true]{border-color:var(--brandTx);background:var(--tint)}
+.rec .ic{grid-row:span 2;width:44px;height:44px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center}
+.rec .ic svg{width:26px;height:26px}
+.rec strong{font-family:Sora;font-size:17px}
+.rec small{color:var(--soft);font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.t1{background:#d9f5e6;color:#0b5a36}.t2{background:#dfe8ff;color:#1a3a99}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:700}
+.btn.alt{background:var(--brand);color:#fff}
+.btn.ghost{background:transparent;color:inherit;border:2px solid var(--line)}
+pre.prompt{background:var(--deep);color:#f2f0fa;border-radius:14px;padding:16px;margin:0;max-height:440px;overflow:auto;white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.note{font-size:14px;color:var(--soft)}
+.warn{background:var(--tint);border-radius:12px;padding:10px 14px;font-size:15px;margin-bottom:12px}
+
+/* gallery */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.fmt{border:2px solid var(--line);border-radius:16px;padding:16px}
+.fmt h3{display:flex;align-items:center;gap:10px}
+.fmt h3 svg{width:28px;height:28px;flex:none;color:var(--brandTx)}
+.fmt p{font-size:15px;margin:0 0 6px}
+.demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:26px}
+@media(max-width:900px){.demos{grid-template-columns:minmax(0,1fr)}}
+.demo{background:var(--tint);border-radius:18px;padding:clamp(16px,2.4vw,24px)}
+.demo .stage{background:var(--card);border-radius:14px;padding:16px;margin-top:10px}
+.opt{display:block;width:100%;text-align:left;min-height:44px;padding:10px 14px;margin:8px 0;border-radius:12px;border:2px solid var(--line);background:transparent;font-weight:600}
+.opt:hover{border-color:var(--brandTx)}
+.fb{border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--bg);border-left:0}
+.fb.g{color:var(--ok)}.fb.b{color:var(--bad)}
+ol.seq{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ol.seq li{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+ol.seq li span{flex:1}
+ol.seq li.ok{border-color:var(--ok)}ol.seq li.no{border-color:var(--bad)}
+.mv{width:44px;height:44px;border-radius:10px;border:0;background:var(--tint);font-size:18px}
+.lock{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.dial{display:grid;gap:4px;justify-items:center}
+.dial output{font:800 34px Sora;width:60px;height:64px;display:grid;place-items:center;border-radius:12px;background:var(--deep);color:#fff}
+.dial button{width:60px;height:40px;border-radius:10px;border:0;background:var(--line)}
+.clues{margin:0;padding-left:20px;font-size:15px}
+.badge{border:3px dashed var(--brandTx);border-radius:16px;padding:16px;text-align:center;margin-top:12px}
+.badge .code{font:800 26px Sora;letter-spacing:.04em;color:var(--brandTx)}
+
+/* publish */
+.dark{background:var(--deep);color:#f2f0fa}
+.dark .panel{background:#ffffff0f;color:#f2f0fa;box-shadow:none}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 40px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--cyan);color:#0b1015;font:700 14px Sora;display:grid;place-items:center}
+.lvl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:26px}
+@media(max-width:700px){.lvl{grid-template-columns:minmax(0,1fr)}}
+.lvl h3{font-size:22px}
+.lvl ul{margin:0;padding-left:20px}
+.dark code{background:#ffffff1a;padding:1px 5px;border-radius:5px}
+.dark .btn{background:var(--cyan);color:#0b1015}
+
+/* practices */
+.prac{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:22px}
+.prac div b{display:block;font-family:Sora;font-size:18px;margin-bottom:4px}
+.prac div{border-top:4px solid var(--brandTx);padding-top:12px}
+.ver{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}
+@media(max-width:700px){.ver{grid-template-columns:minmax(0,1fr)}}
+.ver label{font-weight:700;font-size:15px}
+footer{font-size:14px;color:var(--soft)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<nav aria-label="Secciones"><div class="in">
+<b>Consultor interactivo</b>
+<a href="#consultor">Consultor</a><a href="#galeria">Galería</a><a href="#publicar">Publicar</a><a href="#logro">Evidencia de logro</a><a href="#estandar">Estándar</a>
+</div></nav>
+
+<header class="hero band" id="consultor"><div class="in">
+<h1>Consultor de páginas interactivas</h1>
+<p class="lead">Elige qué quieres lograr y dónde lo vas a publicar. El consultor te recomienda un formato lúdico y escribe el prompt para que una IA cree la página lista para Moodle o Canvas.</p>
+
+<div class="wiz">
+<form class="panel" id="f" autocomplete="off">
+ <div class="q"><label for="tema">Tema</label>
+  <input type="text" id="tema" value="Ciclo de mejora continua PDCA">
+ </div>
+ <div class="q"><label for="meta">¿Qué debe poder hacer la persona al terminar?</label>
+  <input type="text" id="meta" value="identificar en qué fase del ciclo está un problema real y qué hacer a continuación">
+ </div>
+ <div class="q"><span id="l-obj">Propósito de la actividad</span><div class="chips" role="group" aria-labelledby="l-obj" data-k="obj"></div></div>
+ <div class="q"><span id="l-cont">Tipo de contenido</span><div class="chips" role="group" aria-labelledby="l-cont" data-k="cont"></div></div>
+ <div class="q"><span id="l-pub">Público</span><div class="chips" role="group" aria-labelledby="l-pub" data-k="pub"></div></div>
+ <div class="q"><span id="l-dur">Duración</span><div class="chips" role="group" aria-labelledby="l-dur" data-k="dur"></div></div>
+ <div class="q"><span id="l-plat">¿Dónde se publicará?</span><div class="chips" role="group" aria-labelledby="l-plat" data-k="plat"></div></div>
+ <div class="q"><label for="base">Contenido base (opcional)</label>
+  <textarea id="base" placeholder="Pega aquí tus apuntes, las ideas clave o el texto de la lección. Si lo dejas vacío, el prompt pedirá a la IA que proponga el contenido."></textarea>
+ </div>
+ <div class="q"><label for="act">Código de actividad</label>
+  <input type="text" id="act" maxlength="10">
+  <p class="hint">Corto y único (por ejemplo, PDCA1). Se usa para generar los códigos de logro.</p>
+ </div>
+</form>
+
+<div class="panel" aria-live="polite">
+ <h2 style="font-size:24px">Formatos recomendados</h2>
+ <div id="lvlwarn"></div>
+ <div class="recs" id="recs"></div>
+ <div class="ph"><h3 style="margin:0">Tu prompt</h3>
+  <span><button type="button" class="btn alt" id="copy">Copiar prompt</button></span></div>
+ <pre class="prompt" id="out"></pre>
+ <p class="note" style="margin-top:10px">Pégalo en la misma IA que usas (Claude, ChatGPT, Gemini…). Si la página no queda como esperas, pide ajustes sobre ese mismo resultado.</p>
+</div>
+</div>
+</div></header>
+
+<section class="band" id="galeria"><div class="in">
+<h2>Galería de formatos</h2>
+<p>Once maneras de repasar o comprobar lo aprendido sin que parezca un examen. La etiqueta indica dónde funciona cada uno.</p>
+<div class="grid" id="cat"></div>
+
+<div class="demos">
+ <article class="demo">
+  <h3>Capas que se revelan <span class="tag t1">Pegar directo</span></h3>
+  <p style="font-size:15px">Esta funciona pegada en una Página de Moodle o de Canvas porque solo usa HTML. Copia la plantilla y cambia los textos.</p>
+  <div class="stage" id="revela">
+   <div style="font-family:Sora,sans-serif;font-weight:700;font-size:18px;margin-bottom:8px">Antes de abrir, apuesta tu respuesta</div>
+   <details style="border:2px solid #e6e3ee;border-radius:12px;padding:12px 14px;margin:0 0 10px">
+    <summary style="cursor:pointer;font-weight:700">Un proyecto lleva 8 meses y va mal. El equipo dice: «ya invertimos demasiado para parar». ¿Qué sesgo hay aquí?</summary>
+    <p style="margin:10px 0 0">Es la <b>falacia del costo hundido</b>. Lo ya gastado no vuelve; la decisión correcta mira solo los costos y beneficios futuros.</p>
+   </details>
+   <details style="border:2px solid #e6e3ee;border-radius:12px;padding:12px 14px;margin:0 0 10px">
+    <summary style="cursor:pointer;font-weight:700">Solo lees noticias que confirman lo que ya pensabas sobre un proveedor. ¿Cómo se llama?</summary>
+    <p style="margin:10px 0 0"><b>Sesgo de confirmación.</b> Antídoto: busca a propósito un dato que te contradiga antes de decidir.</p>
+   </details>
+   <details style="border:2px solid #e6e3ee;border-radius:12px;padding:12px 14px;margin:0">
+    <summary style="cursor:pointer;font-weight:700">El primer precio que escuchas en una negociación marca toda la conversación. ¿Por qué?</summary>
+    <p style="margin:10px 0 0"><b>Efecto ancla.</b> La primera cifra se vuelve la referencia. Prepara tu propia cifra antes de escuchar la otra.</p>
+   </details>
+  </div>
+  <p style="margin-top:12px"><button type="button" class="btn" id="cpRevela">Copiar plantilla HTML</button></p>
+ </article>
+
+ <article class="demo">
+  <h3>Historia ramificada <span class="tag t2">GitHub + iframe</span></h3>
+  <p style="font-size:15px">Cada decisión cambia lo que pasa después. También existe una versión que se puede pegar directo, hecha con enlaces internos.</p>
+  <div class="stage" id="story"></div>
+ </article>
+
+ <article class="demo">
+  <h3>Arma la secuencia <span class="tag t2">GitHub + iframe</span></h3>
+  <p style="font-size:15px">Ordena las fases del ciclo PDCA y comprueba. Al acertar aparece la pantalla de logro.</p>
+  <div class="stage" id="seq"></div>
+ </article>
+
+ <article class="demo">
+  <h3>Sala de escape <span class="tag t2">GitHub + iframe</span></h3>
+  <p style="font-size:15px">Cada pista es un concepto; juntas forman la combinación del candado.</p>
+  <div class="stage" id="esc"></div>
+ </article>
+</div>
+<p class="note" style="margin-top:14px">Los contenidos de los ejemplos son demostrativos.</p>
+</div></section>
+
+<section class="band dark" id="publicar"><div class="in">
+<h2>Dónde y cómo publicar</h2>
+<p>La regla corta: si la página necesita JavaScript (arrastrar, contar, candados, simuladores), va en GitHub Pages y se inserta con un iframe. Si solo muestra y oculta, se puede pegar directo.</p>
+
+<div class="lvl">
+ <div class="panel"><h3>Pegar directo <span class="tag t1">Nivel 1</span></h3>
+ <ul>
+  <li>Solo HTML con estilos dentro de cada etiqueta (<code>style="…"</code>).</li>
+  <li>Interacción con <code>&lt;details&gt;</code>/<code>&lt;summary&gt;</code> y enlaces internos (<code>#escena-2</code>).</li>
+  <li>Sin <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>onclick</code> ni formularios: Canvas los borra, y Moodle también si no eres administrador del sitio.</li>
+  <li>Ideal para lecturas con preguntas que se revelan, glosarios, casos con pistas e historias simples.</li>
+ </ul></div>
+ <div class="panel"><h3>GitHub Pages + iframe <span class="tag t2">Nivel 2</span></h3>
+ <ul>
+  <li>Un archivo <code>index.html</code> con todo dentro: CSS, JavaScript e imágenes.</li>
+  <li>Cualquier mecánica: ordenar, clasificar, candados, simuladores, conversaciones.</li>
+  <li>Una misma URL sirve para Moodle y Canvas, y la corriges en un solo lugar.</li>
+  <li>Requiere que el contenido sea público (no subas datos personales ni material restringido).</li>
+ </ul></div>
+</div>
+
+<div class="cols">
+ <div class="panel"><h3>1. Subir a GitHub Pages</h3>
+ <ol class="steps">
+  <li>Crea un repositorio público, por ejemplo <code>actividades</code>.</li>
+  <li>Una carpeta por actividad: <code>pdca-secuencia/index.html</code>.</li>
+  <li>Settings → Pages → Source: <em>Deploy from a branch</em>, rama <code>main</code>, carpeta <code>/root</code>.</li>
+  <li>En 1 o 2 minutos queda en <code>https://usuario.github.io/actividades/pdca-secuencia/</code>.</li>
+ </ol></div>
+ <div class="panel"><h3>2. Insertar en Moodle</h3>
+ <ol class="steps">
+  <li>Agrega un recurso <em>Página</em> (o un <em>Área de texto y medios</em>).</li>
+  <li>En el editor abre <em>Código fuente</em> (botón &lt;/&gt;).</li>
+  <li>Pega el iframe de abajo o tu HTML de nivel 1 y guarda.</li>
+  <li>Revisa la vista de estudiante y la app móvil.</li>
+ </ol></div>
+ <div class="panel"><h3>3. Insertar en Canvas</h3>
+ <ol class="steps">
+  <li>Crea o edita una <em>Página</em>.</li>
+  <li>Cambia al <em>Editor HTML</em> (icono &lt;/&gt; abajo a la derecha).</li>
+  <li>Pega el iframe y guarda.</li>
+  <li>Comprueba la vista de estudiante y la app Canvas Student.</li>
+ </ol></div>
+</div>
+
+<div class="panel" style="margin-top:18px">
+ <div class="ph"><h3 style="margin:0">Código del iframe</h3><button type="button" class="btn" id="cpIframe">Copiar iframe</button></div>
+ <label for="url" class="sr">URL de la actividad</label>
+ <input type="text" id="url" value="https://usuario.github.io/actividades/pdca-secuencia/" style="margin-bottom:10px;background:#ffffff14;border-color:#ffffff33">
+ <pre class="prompt" id="ifr" style="background:#00000055"></pre>
+ <p class="note" style="color:#b9b5cc;margin-top:8px">Altura sugerida: 650 px para actividades cortas y 800 px para las que tienen varias pantallas. La URL debe empezar con https.</p>
+</div>
+</div></section>
+
+<section class="band" id="logro"><div class="in">
+<h2>Evidencia de logro sin libro de notas</h2>
+<p>Las actividades terminan en una pantalla con el nombre de la persona, la fecha y un código. La persona toma una captura y la entrega en una tarea, un foro o como puntos extra. El código se calcula siempre igual, así que puedes comprobarlo aquí. No es infalible, pero basta para actividades de repaso.</p>
+<div class="panel" style="border:2px solid var(--line);box-shadow:none">
+ <h3>Verificador de códigos</h3>
+ <div class="ver">
+  <div><label for="vAct">Código de actividad</label><input type="text" id="vAct" value="PDCA1"></div>
+  <div><label for="vName">Nombre en la captura</label><input type="text" id="vName" value="Ana Torres"></div>
+  <div><label for="vCode">Código en la captura</label><input type="text" id="vCode" placeholder="PDCA1-XXXXX"></div>
+  <button type="button" class="btn alt" id="vBtn">Verificar</button>
+ </div>
+ <p id="vRes" style="margin:12px 0 0;font-weight:700" aria-live="polite"></p>
+</div>
+</div></section>
+
+<section class="band" id="estandar" style="background:var(--tint)"><div class="in">
+<h2>El estándar que pide cada prompt</h2>
+<p>Estas reglas van incluidas en todos los prompts del consultor, para que todas las páginas del equipo se vean y se comporten igual.</p>
+<div class="prac" id="prac"></div>
+</div></section>
+
+<footer class="band"><div class="in">Consultor de páginas interactivas · Para Moodle y Canvas · Las recomendaciones se guardan solo en este navegador.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const OPTS={
+ obj:[['repasar','Repasar lo que acaban de ver'],['comprobar','Comprobar si lo entendieron'],['aplicar','Aplicarlo a una situación real'],['explorar','Descubrir antes de la explicación']],
+ cont:[['conceptos','Conceptos y definiciones'],['procesos','Procesos o secuencias'],['casos','Casos y decisiones'],['datos','Datos, fórmulas o variables'],['normas','Normas y procedimientos'],['partes','Partes de un todo']],
+ pub:[['universitario','Universitario'],['corporativo','Capacitación corporativa'],['escolar','Escolar']],
+ dur:[['5','5 min'],['15','15 min'],['30','30 min']],
+ plat:[['moodle-ifr','Moodle · iframe de GitHub'],['canvas-ifr','Canvas · iframe de GitHub'],['moodle-pegar','Moodle · pegar HTML'],['canvas-pegar','Canvas · pegar HTML']]
+};
+const PLAT={'moodle-ifr':2,'canvas-ifr':2,'moodle-pegar':1,'canvas-pegar':1};
+
+const IC={
+ eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ branch:'<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/>',
+ lens:'<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>',
+ steps:'<path d="M4 6h10M4 12h14M4 18h8"/><path d="M19 15l2 3-2 3"/>',
+ boxes:'<rect x="3" y="4" width="8" height="8" rx="2"/><rect x="13" y="4" width="8" height="8" rx="2"/><path d="M5 18h14"/>',
+ lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+ slider:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>',
+ map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+ pairs:'<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/>',
+ chat:'<path d="M4 5h16v10H9l-5 4z"/>',
+ flip:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 12h6M12 9l3 3-3 3"/>'
+};
+const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+
+const F=[
+ {id:'revela',n:'Capas que se revelan',ic:'eye',l:1,obj:['repasar','explorar'],cont:['conceptos','normas','datos'],
+  d:'Cada bloque plantea una situación o pregunta; la persona apuesta mentalmente y lo abre para comparar.',
+  m:'Bloques desplegables. Cada bloque empieza con una situación concreta o una pregunta provocadora (no una definición) y al abrirse muestra la explicación breve, un ejemplo y un «dato para recordar». Antes de la lista, invita a «apostar» la respuesta mentalmente.',
+  m1:'Usa <details>/<summary> con estilos en línea.'},
+ {id:'historia',n:'Historia ramificada',ic:'branch',l:1,obj:['aplicar','comprobar'],cont:['casos','normas'],
+  d:'Una situación avanza según lo que la persona decide. Cada elección tiene consecuencias realistas.',
+  m:'Historia con un personaje y un problema real. En cada escena se ofrecen 2 o 3 decisiones creíbles (ninguna absurda). Cada decisión lleva a una consecuencia narrada y a una explicación del concepto que la justifica. Las rutas erróneas permiten volver atrás; la ruta correcta llega a un final satisfactorio.',
+  m1:'Cada escena es un bloque con id (escena-1, escena-2…) y las decisiones son enlaces internos <a href="#escena-3">. Las consecuencias pueden ir en <details>.'},
+ {id:'detective',n:'Caso detective',ic:'lens',l:1,obj:['aplicar','explorar'],cont:['casos','datos','conceptos'],
+  d:'Hay un misterio por resolver; las pistas son los conceptos y la persona elige la explicación.',
+  m:'Presenta un misterio breve (un resultado inesperado, un error, una queja). Ofrece 4 o 5 pistas que se abren una a una; cada pista enseña un concepto. Al final la persona elige entre 3 hipótesis y recibe la explicación del caso conectando cada pista.',
+  m1:'Pistas en <details>; la resolución también en un <details> titulado «Ver la solución del caso».'},
+ {id:'ordenar',n:'Arma la secuencia',ic:'steps',l:2,obj:['comprobar','repasar'],cont:['procesos'],
+  d:'Pasos desordenados que hay que poner en orden; al comprobar se explica cada posición.',
+  m:'Elementos desordenados que se reordenan con botones ↑ ↓ (más accesible y fiable en móvil que arrastrar; arrastrar puede ser un extra). Botón «Comprobar» que marca cada paso como correcto o no y explica por qué va en ese lugar. Reintentos ilimitados.'},
+ {id:'clasificar',n:'Cajas de clasificación',ic:'boxes',l:2,obj:['comprobar','repasar'],cont:['conceptos','normas','partes'],
+  d:'Tarjetas que se reparten en categorías; cada error explica la diferencia.',
+  m:'Tarjetas con ejemplos concretos que se asignan a 2 a 4 categorías tocando la tarjeta y luego la categoría (funciona igual con dedo y ratón). Retroalimentación inmediata por tarjeta que explica la diferencia entre categorías.'},
+ {id:'escape',n:'Sala de escape',ic:'lock',l:2,obj:['comprobar','repasar'],cont:['conceptos','datos','procesos','normas'],
+  d:'Retos encadenados; cada uno entrega un dígito o una palabra de la combinación final.',
+  m:'Narrativa de escape (salir de una sala, desactivar una alarma, abrir una caja fuerte). 3 o 4 retos breves; cada reto resuelto entrega un dígito o palabra. Al final, un candado con ruedas donde se introduce la combinación. Pistas opcionales después de dos intentos.'},
+ {id:'simulador',n:'Simulador «¿qué pasa si?»',ic:'slider',l:2,obj:['explorar','aplicar'],cont:['datos','procesos'],
+  d:'Controles deslizantes que cambian variables y muestran el efecto al instante.',
+  m:'Un modelo sencillo con 2 o 3 variables controladas con deslizadores y un resultado visible (barra, indicador, ilustración) que cambia al instante. Incluye 3 retos del tipo «consigue que X supere Y» y una explicación de la relación entre variables.'},
+ {id:'mapa',n:'Imagen explorable',ic:'map',l:2,obj:['explorar','repasar'],cont:['partes','procesos'],
+  d:'Un esquema o ilustración con puntos que se tocan para descubrir cada parte.',
+  m:'Una ilustración SVG dibujada en la propia página (sin imágenes externas) con 5 a 8 puntos tocables. Cada punto abre una ficha con nombre, función y un ejemplo. Después, un modo reto: «toca la parte que…».'},
+ {id:'memoria',n:'Parejas de memoria',ic:'pairs',l:2,obj:['repasar'],cont:['conceptos'],pubB:'escolar',
+  d:'Encontrar pares concepto–ejemplo o término–definición volteando cartas.',
+  m:'Juego de memoria de 6 a 8 parejas concepto–ejemplo (no término–definición literal). Al formar una pareja aparece una frase que explica la relación. Contador de movimientos sin límite de tiempo.'},
+ {id:'chat',n:'Conversación simulada',ic:'chat',l:2,obj:['aplicar'],cont:['casos','normas'],pubB:'corporativo',
+  d:'Un cliente, paciente o colega escribe; la persona elige respuestas y la conversación reacciona.',
+  m:'Interfaz tipo chat. Un personaje (cliente, colega, paciente) plantea una situación. La persona elige entre 3 respuestas posibles; el personaje reacciona de forma realista y un indicador muestra el clima de la conversación. Al final, resumen de qué funcionó y por qué.'},
+ {id:'flip',n:'Tarjetas que giran',ic:'flip',l:2,obj:['repasar'],cont:['conceptos','partes'],
+  d:'Tarjetas con una pista al frente y la respuesta detrás; la persona marca si la sabía.',
+  m:'Mazo de 6 a 10 tarjetas. Al frente, una pista o situación; al tocar gira y muestra la respuesta con un ejemplo. Botones «La sabía» / «Repasar otra vez»: las marcadas para repasar vuelven al final del mazo.'}
+];
+
+const TONO={
+ universitario:'Tono académico cercano. Ejemplos de investigación y del futuro ejercicio profesional. Puede usar terminología técnica, definiéndola la primera vez.',
+ corporativo:'Tono profesional, directo y respetuoso del tiempo. Situaciones del día a día laboral, enfoque en decisiones e impacto. Nada infantil.',
+ escolar:'Tono cálido y motivador, frases cortas, ejemplos cotidianos y celebraciones visuales al acertar.'
+};
+const DUR={'5':'unos 5 minutos: 4 o 5 elementos, una sola pantalla de actividad','15':'unos 15 minutos: un bloque breve de contenido y 8 a 10 interacciones','30':'unos 30 minutos: 3 etapas con dificultad creciente y un reto final'};
+
+const TEC={
+ 1:`- Es para PEGAR en el editor de una Página de ${'{P}'}, que elimina el código no permitido.
+- Usa solo HTML con estilos en línea (atributo style en cada etiqueta).
+- PROHIBIDO: <script>, <style>, <link>, <iframe>, <form>, <input>, atributos on* (onclick, etc.), fuentes o imágenes externas, position:fixed, clases que dependan de CSS externo.
+- La interacción se logra solo con <details>/<summary> y enlaces internos a ids (#escena-2).
+- Envuelve todo en un <div> con max-width:100%. Las imágenes, si hay, con width:100%;height:auto.
+- Entrega SOLO el fragmento que va dentro del cuerpo (sin <html>, <head> ni <body>).`,
+ 2:`- Es un archivo index.html autónomo que se publicará en GitHub Pages y se insertará con un iframe en ${'{P}'}.
+- Todo dentro del archivo: CSS en <style>, JavaScript en <script> e imágenes como SVG dibujado en línea. Sin librerías externas salvo que sean imprescindibles (en ese caso, desde un CDN con versión fija).
+- Pensado para verse DENTRO de un iframe: ancho fluido, sin 100vh fijo, sin alert(), confirm() ni ventanas emergentes, y los mensajes se muestran dentro de la página.
+- Guarda el progreso en localStorage dentro de try/catch; la página debe funcionar igual si falla.
+- Al final de tu respuesta, incluye el código del iframe sugerido con la altura adecuada.`
+};
+
+const STD=[
+ ['Móvil primero','Se diseña a 360 px de ancho y crece hasta 1000 px. Botones de al menos 44 px, texto de 16 px o más, sin scroll horizontal.'],
+ ['Retroalimentación que enseña','Nunca solo «correcto» o «incorrecto»: cada respuesta explica por qué. Reintentos sin castigo.'],
+ ['No parece examen','Hay narrativa, personaje o reto. Las preguntas se presentan como decisiones, apuestas, pistas o misiones.'],
+ ['Accesible','Contraste suficiente, se puede usar con teclado, el color nunca es la única señal y los avisos usan aria-live.'],
+ ['Estructura fija','Gancho → contenido breve → actividad → cierre con resumen de 3 ideas → pantalla de logro.'],
+ ['Pantalla de logro','Nombre, fecha, código verificable e invitación a tomar una captura. Mismo algoritmo en todas las actividades.'],
+ ['Un solo archivo','Sin dependencias externas ni datos personales. Español neutro y lenguaje inclusivo.'],
+ ['Compatible con la plataforma','Respeta las restricciones del nivel elegido: pegar directo (nivel 1) o iframe desde GitHub Pages (nivel 2).']
+];
+
+const LOGRO=id=>`PANTALLA DE LOGRO (obligatoria al completar la actividad):
+- Campo para escribir el nombre, la fecha local de hoy y un código de logro.
+- Código de actividad: ${id}. Calcula el código EXACTAMENTE así (estándar común a todas las actividades):
+  function codigoLogro(act, nombre){
+    const s = act + '|' + nombre.trim().toLowerCase().replace(/\\s+/g,' ');
+    let h = 0;
+    for (const ch of s) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    return act + '-' + h.toString(36).toUpperCase().padStart(5,'0').slice(-5);
+  }
+- Mensaje: «Toma una captura de esta pantalla y súbela donde te indique tu docente».
+- Un diseño de insignia o certificado atractivo, que se vea completo en una sola captura de móvil.`;
+const LOGRO1=`CIERRE (versión sin JavaScript):
+- Un último <details> «¿Terminaste?» con un mensaje de felicitación y la indicación de dejar en el foro una frase con lo más útil que aprendió. (El código de logro automático solo existe en la versión de GitHub Pages).`;
+
+function code(act,name){const s=act+'|'+name.trim().toLowerCase().replace(/\s+/g,' ');let h=0;for(const ch of s)h=(h*31+ch.codePointAt(0))>>>0;return act+'-'+h.toString(36).toUpperCase().padStart(5,'0').slice(-5)}
+
+const KEY='consultor-v1';
+let S={obj:'aplicar',cont:'procesos',pub:'corporativo',dur:'15',plat:'canvas-ifr',fmt:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const fields=['tema','meta','base','act'];
+fields.forEach(k=>{if(S['v_'+k]!=null)$('#'+k).value=S['v_'+k]});
+
+function autoId(){const w=$('#tema').value.normalize('NFD').replace(/[^\w\s]/g,'').trim().split(/\s+/).filter(x=>x.length>3);return((w.map(x=>x[0]).join('')||'ACT').toUpperCase().slice(0,5))+'1'}
+
+document.querySelectorAll('.chips').forEach(g=>{
+ const k=g.dataset.k;
+ g.innerHTML=OPTS[k].map(([v,t])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('');
+ g.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S[k]=b.dataset.v;S.fmt=null;g.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));render()});
+});
+
+function rank(){
+ const lv=PLAT[S.plat];
+ return F.filter(f=>f.l<=lv).map(f=>{let s=0;if(f.obj.includes(S.obj))s+=3;if(f.cont.includes(S.cont))s+=3;if(f.pubB===S.pub)s+=1;
+  if(S.dur==='5'&&['revela','flip','memoria','ordenar'].includes(f.id))s+=1;if(S.dur==='30'&&['escape','detective','historia','simulador'].includes(f.id))s+=1;return{f,s}})
+ .sort((a,b)=>b.s-a.s).slice(0,3).map(x=>x.f);
+}
+
+function render(){
+ fields.forEach(k=>S['v_'+k]=$('#'+k).value);
+ const lv=PLAT[S.plat],recs=rank();
+ if(!S.fmt||!recs.some(f=>f.id===S.fmt))S.fmt=recs[0].id;
+ $('#lvlwarn').innerHTML=lv===1?'<div class="warn">Al pegar HTML no hay JavaScript, así que solo se recomiendan formatos de nivel 1. Para candados, simuladores o juegos, elige la opción con iframe de GitHub.</div>':'';
+ $('#recs').innerHTML=recs.map((f,i)=>`<button type="button" class="rec" data-id="${f.id}" aria-pressed="${f.id===S.fmt}"><span class="ic">${svg(f.ic)}</span><strong>${f.n}${i===0?' <span class="tag t1">Mejor opción</span>':''}</strong><small>${f.d}</small></button>`).join('');
+ const f=F.find(x=>x.id===S.fmt);
+ const act=($('#act').value.trim()||autoId()).toUpperCase().replace(/[^A-Z0-9]/g,'');
+ $('#act').placeholder=autoId();
+ const P=S.plat.startsWith('moodle')?'Moodle':'Canvas';
+ const pub=OPTS.pub.find(x=>x[0]===S.pub)[1],obj=OPTS.obj.find(x=>x[0]===S.obj)[1].toLowerCase(),cont=OPTS.cont.find(x=>x[0]===S.cont)[1].toLowerCase();
+ const base=$('#base').value.trim();
+ S.act=act;
+ $('#out').textContent=`Actúa como diseñador instruccional y desarrollador web. Crea una página educativa interactiva en español con estas especificaciones.
+
+CONTEXTO
+- Tema: ${$('#tema').value.trim()||'(escribe el tema)'}
+- Público: ${pub}. ${TONO[S.pub]}
+- Propósito: ${obj}. Tipo de contenido: ${cont}.
+- Objetivo de aprendizaje: al terminar, la persona podrá ${$('#meta').value.trim()||'(describe qué podrá hacer)'}.
+- Duración: ${DUR[S.dur]}.
+- Contenido base: ${base?'\n"""\n'+base+'\n"""':'no se entrega; propón contenido correcto, actual y verificable sobre el tema y señala cualquier dato que convenga confirmar.'}
+
+EXPERIENCIA: ${f.n.toUpperCase()}
+- ${f.m}${lv===1&&f.m1?'\n- '+f.m1:''}
+- Estructura: 1) gancho narrativo de 2 o 3 líneas que plantee un reto o misterio; 2) contenido breve en bloques; 3) la actividad; 4) cierre con las 3 ideas clave.
+- No debe parecer un examen: presenta las preguntas como decisiones, apuestas, pistas o misiones dentro de la narrativa.
+- Retroalimentación explicativa en cada respuesta (por qué sí o por qué no, con un ejemplo). Reintentos sin penalización.
+
+RESTRICCIONES TÉCNICAS (${lv===1?'nivel 1: pegar directo':'nivel 2: GitHub Pages + iframe'})
+${TEC[lv].replaceAll('{P}',P)}
+
+ESTÁNDAR DE CALIDAD
+- Móvil primero: legible a 360 px de ancho y hasta 1000 px; botones de al menos 44 px; texto de 16 px o más; sin scroll horizontal.
+- Accesibilidad: contraste AA, se usa con teclado, el color nunca es la única señal${lv===2?', los avisos usan aria-live':''}.
+- Diseño limpio y coherente: una paleta de 2 o 3 colores, tipografía del sistema, ilustraciones simples y espacios generosos.
+- Español neutro y lenguaje inclusivo. Sin datos personales.
+
+${lv===1?LOGRO1:LOGRO(act)}
+
+ENTREGA
+1. El código completo en un solo bloque, listo para copiar.
+2. Instrucciones breves para publicarlo en ${lv===1?P+' (pegar en el editor HTML de una Página)':'GitHub Pages e insertarlo en '+P}.
+3. Tres variaciones posibles de la actividad para otros temas.`;
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+$('#recs').addEventListener('click',e=>{const b=e.target.closest('.rec');if(!b)return;S.fmt=b.dataset.id;render()});
+$('#f').addEventListener('input',render);
+$('#f').addEventListener('submit',e=>e.preventDefault());
+
+function legacyCopy(txt){const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.cssText='position:absolute;left:-9999px';document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();return ok}
+async function copy(txt,btn){const o=btn.textContent;let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){ok=legacyCopy(txt)}btn.textContent=ok?'Copiado':'No se pudo copiar: selecciona el texto';setTimeout(()=>btn.textContent=o,1800)}
+$('#copy').addEventListener('click',e=>copy($('#out').textContent,e.currentTarget));
+$('#cpRevela').addEventListener('click',e=>copy('<div style="max-width:100%;font-family:inherit">\n'+$('#revela').innerHTML.trim()+'\n</div>',e.currentTarget));
+
+/* catalog */
+$('#cat').innerHTML=F.map(f=>`<div class="fmt"><h3>${svg(f.ic)}${f.n}</h3><p>${f.d}</p><span class="tag ${f.l===1?'t1':'t2'}" style="margin:0">${f.l===1?'Pegar directo o iframe':'GitHub + iframe'}</span></div>`).join('');
+$('#prac').innerHTML=STD.map(([t,d])=>`<div><b>${t}</b>${d}</div>`).join('');
+
+/* iframe */
+function ifr(){const u=$('#url').value.trim();$('#ifr').textContent=`<iframe src="${u}" title="Actividad interactiva" width="100%" height="650" style="border:0;max-width:100%;border-radius:12px" loading="lazy" allow="clipboard-write; fullscreen" allowfullscreen></iframe>`}
+$('#url').addEventListener('input',ifr);ifr();
+$('#cpIframe').addEventListener('click',e=>copy($('#ifr').textContent,e.currentTarget));
+
+/* badge */
+function badge(el,act){el.insertAdjacentHTML('beforeend',`<div class="badge"><div style="font-family:Sora;font-weight:700;font-size:18px">¡Lo lograste!</div><label for="bn-${act}" style="display:block;margin:8px 0 4px;font-size:15px">Escribe tu nombre para tu insignia</label><input type="text" id="bn-${act}"><p style="margin:10px 0 0" class="note">${new Date().toLocaleDateString('es')}</p><div class="code" aria-live="polite">${act}-·····</div><p class="note" style="margin:6px auto 0">Toma una captura y súbela donde indique tu docente.</p></div>`);
+ const b=el.lastElementChild;b.querySelector('input').addEventListener('input',e=>{const n=e.target.value;b.querySelector('.code').textContent=n.trim()?code(act,n):act+'-·····'})}
+
+/* story */
+const SC={
+ a:{t:'Una clienta escribe furiosa: su pedido llegó incompleto por segunda vez y exige hablar con «alguien que sí resuelva». ¿Cómo abres?',o:[['Explico la política de devoluciones paso a paso.','b1'],['Reconozco el problema y le digo qué haré ahora mismo.','b'],['Le pido el número de pedido antes de nada.','b2']]},
+ b1:{t:'Ella responde: «No te pedí un reglamento». El enojo sube.',fb:'La política es correcta, pero llega antes de tiempo. Primero se valida la emoción y se muestra acción; las reglas vienen después.',bad:1,back:'a'},
+ b2:{t:'Te lo da, pero añade: «¿Otra vez desde cero?».',fb:'Pedir datos es necesario, pero abrir con un trámite hace sentir que el caso no importa. Combínalo con un reconocimiento.',bad:1,back:'a'},
+ b:{t:'«Bueno… ¿y qué vas a hacer?» Ahora tienes dos caminos:',o:[['Enviar hoy lo que falta y darle un número de seguimiento.','c'],['Ofrecer un descuento para la próxima compra.','c1']]},
+ c1:{t:'Ella: «No quiero otra compra, quiero lo que pagué».',fb:'Compensar sin resolver el problema principal suele percibirse como evasión. Primero se resuelve y luego, si corresponde, se compensa.',bad:1,back:'b'},
+ c:{t:'La clienta agradece y cierra el chat con 5 estrellas.',fb:'Validar, actuar y dar un seguimiento concreto es la secuencia que recupera la confianza.',end:1}
+};
+function story(k){const s=SC[k],el=$('#story');
+ el.innerHTML=`<p style="font-weight:600">${s.t}</p>`+(s.fb?`<div class="fb ${s.bad?'b':'g'}" role="status">${s.fb}</div>`:'')+(s.o?s.o.map(([t,n])=>`<button type="button" class="opt" data-n="${n}">${t}</button>`).join(''):'')+(s.back?`<button type="button" class="btn ghost" data-n="${s.back}">Volver a decidir</button>`:'')+(s.end?`<button type="button" class="btn ghost" data-n="a">Empezar de nuevo</button>`:'');
+ el.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('click',()=>story(b.dataset.n)))}
+story('a');
+
+/* sequence */
+const RIGHT=[['Planificar','Defines el problema, sus causas y la meta.'],['Hacer','Pruebas la solución a pequeña escala.'],['Verificar','Comparas los resultados con la meta.'],['Actuar','Estandarizas lo que funcionó o ajustas y repites.']];
+let order=[2,0,3,1];
+function seq(done){const el=$('#seq');
+ el.innerHTML=`<ol class="seq">${order.map((i,p)=>`<li class="${done==null?'':(i===p?'ok':'no')}"><span><b>${RIGHT[i][0]}</b>${done!=null?'<br><small>'+RIGHT[i][1]+'</small>':''}</span><button type="button" class="mv" data-p="${p}" data-d="-1" aria-label="Subir ${RIGHT[i][0]}" ${p===0?'disabled':''}>↑</button><button type="button" class="mv" data-p="${p}" data-d="1" aria-label="Bajar ${RIGHT[i][0]}" ${p===3?'disabled':''}>↓</button></li>`).join('')}</ol>
+ <p style="margin:12px 0 0"><button type="button" class="btn" id="seqC">Comprobar</button></p><div role="status" id="seqF"></div>`;
+ el.querySelectorAll('.mv').forEach(b=>b.addEventListener('click',()=>{const p=+b.dataset.p,q=p+ +b.dataset.d;[order[p],order[q]]=[order[q],order[p]];seq()}));
+ $('#seqC').addEventListener('click',()=>{const ok=order.every((i,p)=>i===p);seq(ok);
+  $('#seqF').innerHTML=ok?'':`<div class="fb b">Hay pasos fuera de lugar. Pista: no puedes verificar algo que todavía no hiciste. Mueve y vuelve a comprobar.</div>`;
+  if(ok)badge(el,'PDCA1')});
+}
+seq();
+
+/* escape */
+let dial=[0,0,0];
+function escR(){const el=$('#esc');
+ el.innerHTML=`<p style="font-weight:600;margin-bottom:6px">La sala de capacitación quedó cerrada. La combinación está en tus apuntes:</p>
+ <ol class="clues"><li>Niveles del modelo de evaluación de Kirkpatrick.</li><li>Criterios de un objetivo SMART.</li><li>Niveles de la taxonomía de Bloom revisada.</li></ol>
+ <div class="lock">${dial.map((v,i)=>`<div class="dial"><button type="button" data-i="${i}" data-d="1" aria-label="Aumentar dígito ${i+1}">▲</button><output aria-label="Dígito ${i+1}">${v}</output><button type="button" data-i="${i}" data-d="-1" aria-label="Disminuir dígito ${i+1}">▼</button></div>`).join('')}</div>
+ <p style="text-align:center;margin:0"><button type="button" class="btn alt" id="escO">Abrir candado</button></p><div role="status" id="escF"></div>`;
+ el.querySelectorAll('.dial button').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.i;dial[i]=(dial[i]+ +b.dataset.d+10)%10;escR()}));
+ $('#escO').addEventListener('click',()=>{const ok=dial.join('')==='456';
+  const wrong=[4,5,6].map((v,i)=>dial[i]===v?null:i+1).filter(Boolean);
+  $('#escF').innerHTML=ok?'<div class="fb g">¡Abierto! Reacción, aprendizaje, comportamiento y resultados (4); específico, medible, alcanzable, relevante y temporal (5); recordar, comprender, aplicar, analizar, evaluar y crear (6).</div>':`<div class="fb b">El candado no cede. Revisa la pista ${wrong.join(' y la ')}.</div>`;
+  if(ok)badge(el,'ESCAP1')});
+}
+escR();
+
+/* verifier */
+$('#vBtn').addEventListener('click',()=>{const a=$('#vAct').value.trim().toUpperCase(),n=$('#vName').value,c=$('#vCode').value.trim().toUpperCase(),r=$('#vRes');
+ if(!a||!n.trim()){r.textContent='Escribe el código de actividad y el nombre.';return}
+ const e=code(a,n);r.style.color=c?(c===e?'var(--ok)':'var(--bad)'):'inherit';
+ r.textContent=!c?`El código correcto para ese nombre es ${e}.`:c===e?'Código válido: coincide con el nombre y la actividad.':`No coincide. Para ese nombre debería ser ${e}.`});
+
+render();
+}
+</script>
+</body>
+</html>
